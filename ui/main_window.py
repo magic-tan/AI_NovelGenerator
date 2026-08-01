@@ -8,7 +8,10 @@ import customtkinter as ctk
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from .role_library import RoleLibrary
+from .theme import QUIET_HOVER, QUIET_TEXT, SURFACE_BORDER
+from .localization import localize_ui, translate_text
 from llm_adapters import create_llm_adapter
+import config_manager
 
 from config_manager import load_config, save_config, test_llm_config, test_embedding_config
 from utils import read_file, save_string_to_txt, clear_file_content
@@ -43,12 +46,22 @@ class NovelGeneratorGUI:
     """
     def __init__(self, master):
         self.master = master
-        self.master.title("Novel Generator GUI")
+        self._language_english = config_manager.IS_ENGLISH
+        self.master.title("Novel Generator Studio")
         try:
             if os.path.exists("icon.ico"):
                 self.master.iconbitmap("icon.ico")
         except Exception:
             pass
+        # Use the supplied product mark for the native window/task switcher icon.
+        # Keep a Python reference so Tk does not garbage-collect the image.
+        try:
+            logo_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "logo_64.png")
+            if os.path.exists(logo_path):
+                self._app_icon = tk.PhotoImage(file=logo_path)
+                self.master.iconphoto(True, self._app_icon)
+        except Exception:
+            self._app_icon = None
         self.master.geometry("1350x840")
 
         # --------------- 配置文件路径 ---------------
@@ -181,16 +194,24 @@ class NovelGeneratorGUI:
             text="to English mode", 
             width=100, 
             height=20,
-            
+            fg_color="transparent",
+            hover_color=QUIET_HOVER,
+            border_width=1,
+            border_color=SURFACE_BORDER,
+            text_color=QUIET_TEXT,
             command=self.toggle_english_mode
         )
         self.english_mode_btn.place(relx=0.98, rely=0.015, anchor="ne")
+        localize_ui(self, self._language_english)
 
 
     # ----------------- 通用辅助函数 -----------------
     def show_tooltip(self, key: str):
         info_text = tooltips.get(key, "暂无说明")
         messagebox.showinfo("参数说明", info_text)
+
+    def localized_text(self, value: str) -> str:
+        return translate_text(value, self._language_english)
 
     def safe_get_int(self, var, default=1):
         try:
@@ -387,15 +408,15 @@ class NovelGeneratorGUI:
         self._role_lib = RoleLibrary(self.master, save_path, llm_adapter)  # 新增参数
 
     def toggle_english_mode(self):
-        import config_manager
         import importlib
         import prompt_definitions
         
         config_manager.IS_ENGLISH = not config_manager.IS_ENGLISH
+        self._language_english = config_manager.IS_ENGLISH
+        localize_ui(self, self._language_english)
         
         try:
-            if config_manager.IS_ENGLISH:
-                self.english_mode_btn.configure(text="to Chinese mode")
+            if self._language_english:
                 # Load English prompts and inject them into prompt_definitions module
                 source_module = importlib.import_module('prompt_definitions_en')
                 importlib.reload(source_module)
@@ -403,13 +424,17 @@ class NovelGeneratorGUI:
                     if not attr.startswith('__'):
                         setattr(prompt_definitions, attr, getattr(source_module, attr))
             else:
-                self.english_mode_btn.configure(text="to English mode")
                 # Reload prompt_definitions to restore original Chinese strings from file
                 importlib.reload(prompt_definitions)
             
-            self.log(f"已切换到 {'英文' if config_manager.IS_ENGLISH else '中文'} 模式")
         except Exception as e:
             self.log(f"切换模式失败: {str(e)}")
+
+        self.log(
+            "Switched to English mode"
+            if self._language_english
+            else "已切换到中文模式"
+        )
 
     # ----------------- 将导入的各模块函数直接赋给类方法 -----------------
     generate_novel_architecture_ui = generate_novel_architecture_ui

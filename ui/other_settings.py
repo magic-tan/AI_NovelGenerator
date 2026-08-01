@@ -1,5 +1,6 @@
 # ui/other_settings.py
 import customtkinter as ctk
+from ui.theme import SURFACE_BORDER
 from ui.config_tab import create_label_with_help
 from tkinter import messagebox
 from config_manager import load_config, save_config
@@ -116,12 +117,43 @@ def build_other_settings_tab(self):
 
 
 
+    saved_appearance_mode = self.loaded_config.get("appearance_mode", "dark")
+    if saved_appearance_mode not in {"light", "dark"}:
+        saved_appearance_mode = "dark"
+
+    def change_appearance_mode(selected_value):
+        selected_zh = self.localized_text(selected_value)
+        appearance_mode = {"浅色": "light", "深色": "dark"}.get(selected_zh, "dark")
+        ctk.set_appearance_mode(appearance_mode)
+        self.loaded_config["appearance_mode"] = appearance_mode
+        save_config(self.loaded_config, self.config_file)
+
+    appearance_frame = ctk.CTkFrame(self.other_settings_tab)
+    appearance_frame.pack(fill="x", padx=20, pady=(16, 0))
+    appearance_frame.columnconfigure(1, weight=1)
+    ctk.CTkLabel(appearance_frame, text="界面主题：", font=("Microsoft YaHei", 12)).grid(
+        row=0, column=0, padx=(10, 6), pady=10, sticky="w"
+    )
+    self.appearance_mode_selector = ctk.CTkSegmentedButton(
+        appearance_frame,
+        values=["浅色", "深色"],
+        command=change_appearance_mode,
+    )
+    self.appearance_mode_selector.grid(row=0, column=1, padx=(0, 10), pady=7, sticky="e")
+    self.appearance_mode_selector.set("浅色" if saved_appearance_mode == "light" else "深色")
+    ctk.set_appearance_mode(saved_appearance_mode)
+
     dav_frame = ctk.CTkFrame(self.other_settings_tab)
-    dav_frame.pack(padx=20, pady=20, fill="x")
+    dav_frame.pack(padx=20, pady=(12, 20), fill="x")
 
     dav_title = ctk.CTkLabel(dav_frame, text="webdav设置", font=("Microsoft YaHei", 16, "bold"))
     dav_title.pack(anchor="w", padx=5, pady=(0, 5))
-    dav_warp_frame = ctk.CTkFrame(dav_frame, corner_radius=10, border_width=2, border_color="gray")
+    dav_warp_frame = ctk.CTkFrame(
+        dav_frame,
+        corner_radius=10,
+        border_width=1,
+        border_color=SURFACE_BORDER,
+    )
     dav_warp_frame.pack(fill="x", padx=5)
     dav_warp_frame.columnconfigure(1, weight=1)
 

@@ -44,7 +44,7 @@ def build_chapters_tab(self):
     def update_word_count(event=None):
         text = self.chapter_view_text.get("0.0", "end-1c")
         text_length = get_word_count(text)
-        self.chapters_word_count_label.configure(text=f"字数：{text_length}")
+        self.chapters_word_count_label.configure(text=self.localized_text(f"字数：{text_length}"))
     
     self.chapter_view_text.bind("<KeyRelease>", update_word_count)
     self.chapter_view_text.bind("<ButtonRelease>", update_word_count)

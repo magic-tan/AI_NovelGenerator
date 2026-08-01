@@ -5,6 +5,15 @@ import uuid
 import datetime
 
 import customtkinter as ctk
+from ui.theme import (
+    DANGER,
+    DANGER_HOVER,
+    PRIMARY,
+    PRIMARY_HOVER,
+    QUIET_HOVER,
+    QUIET_TEXT,
+    SURFACE_BORDER,
+)
 
 from config_manager import load_config, save_config
 from tooltips import tooltips
@@ -48,6 +57,11 @@ def create_label_with_help(self, parent, label_text, tooltip_key, row, column,
         width=22,
         height=22,
         font=("Microsoft YaHei", 10),
+        fg_color="transparent",
+        hover_color=QUIET_HOVER,
+        border_width=1,
+        border_color=SURFACE_BORDER,
+        text_color=QUIET_TEXT,
         command=lambda: messagebox.showinfo("参数说明", tooltips.get(tooltip_key, "暂无说明"))
     )
     btn.pack(side="left", padx=3)
@@ -321,40 +335,50 @@ def build_ai_config_tab(self):
 
     add_btn = ctk.CTkButton(
         btn_frame, 
-        text="➕ 新增", 
+        text="新增",
         command=add_new_config,
         font=("Microsoft YaHei", 12),
-        fg_color="#2E8B57",
+        fg_color="transparent",
+        hover_color=QUIET_HOVER,
+        border_width=1,
+        border_color=SURFACE_BORDER,
+        text_color=QUIET_TEXT,
         width=80
     )
     add_btn.grid(row=0, column=0, padx=2, pady=2, sticky="ew")
 
     rename_btn = ctk.CTkButton(
         btn_frame, 
-        text="✏️ 重命名", 
+        text="重命名",
         command=rename_current_config,
         font=("Microsoft YaHei", 12),
-        fg_color="#DAA520",
+        fg_color="transparent",
+        hover_color=QUIET_HOVER,
+        border_width=1,
+        border_color=SURFACE_BORDER,
+        text_color=QUIET_TEXT,
         width=80
     )
     rename_btn.grid(row=0, column=1, padx=2, pady=2, sticky="ew")
 
     del_btn = ctk.CTkButton(
         btn_frame, 
-        text="🗑️ 删除", 
+        text="删除",
         command=delete_current_config,
         font=("Microsoft YaHei", 12),
-        fg_color="#8B0000",
+        fg_color=DANGER,
+        hover_color=DANGER_HOVER,
         width=80
     )
     del_btn.grid(row=0, column=2, padx=2, pady=2, sticky="ew")
 
     save_btn = ctk.CTkButton(
         btn_frame, 
-        text="💾 保存", 
+        text="保存",
         command=save_current_config,
         font=("Microsoft YaHei", 12),
-        fg_color="#1E90FF",
+        fg_color=PRIMARY,
+        hover_color=PRIMARY_HOVER,
         width=80
     )
     save_btn.grid(row=0, column=3, padx=2, pady=2, sticky="ew")
@@ -405,7 +429,7 @@ def build_ai_config_tab(self):
     model_name_entry.grid(row=row_start+3, column=1, columnspan=2, padx=5, pady=5, sticky="nsew")
     
     # 5) Temperature
-    create_label_with_help(self, self.ai_config_tab, "Temperature:", "temperature", row_start+4, 0)
+    create_label_with_help(self, self.ai_config_tab, "随机性:", "temperature", row_start+4, 0)
     self.temperature_var = ctk.DoubleVar(value=0.7)
     def update_temp_label(value):
         self.temp_value_label.configure(text=f"{float(value):.2f}")
@@ -426,7 +450,7 @@ def build_ai_config_tab(self):
     self.temp_value_label.grid(row=row_start+4, column=2, padx=5, pady=5, sticky="w")
     
     # 6) Max Tokens
-    create_label_with_help(self, self.ai_config_tab, "Max Tokens:", "max_tokens", row_start+5, 0)
+    create_label_with_help(self, self.ai_config_tab, "最大令牌数:", "max_tokens", row_start+5, 0)
     self.max_tokens_var = ctk.IntVar(value=8192)
     def update_max_tokens_label(value):
         self.max_tokens_value_label.configure(text=str(int(float(value))))
@@ -447,7 +471,7 @@ def build_ai_config_tab(self):
     self.max_tokens_value_label.grid(row=row_start+5, column=2, padx=5, pady=5, sticky="w")
     
     # 7) Timeout
-    create_label_with_help(self, self.ai_config_tab, "Timeout (sec):", "timeout", row_start+6, 0)
+    create_label_with_help(self, self.ai_config_tab, "超时（秒）:", "timeout", row_start+6, 0)
     self.timeout_var = ctk.IntVar(value=600)
     def update_timeout_label(value):
         self.timeout_value_label.configure(text=str(int(float(value))))

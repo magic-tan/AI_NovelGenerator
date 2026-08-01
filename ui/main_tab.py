@@ -3,6 +3,7 @@
 import customtkinter as ctk
 from tkinter import messagebox
 from ui.context_menu import TextWidgetContextMenu
+from ui.theme import SURFACE_BORDER
 
 def build_main_tab(self):
     """
@@ -48,7 +49,9 @@ def build_left_layout(self):
     def update_word_count(event=None):
         text = self.chapter_result.get("0.0", "end-1c")
         count = get_word_count(text)
-        self.chapter_label.configure(text=f"本章内容（可编辑）  字数：{count}")
+        self.chapter_label.configure(
+            text=self.localized_text(f"本章内容（可编辑）  字数：{count}")
+        )
 
     self.chapter_result.bind("<KeyRelease>", update_word_count)
     self.chapter_result.bind("<ButtonRelease>", update_word_count)
@@ -61,7 +64,7 @@ def build_left_layout(self):
 
     self.btn_generate_architecture = ctk.CTkButton(
         self.step_buttons_frame,
-        text="Step1. 生成架构",
+        text="步骤1 · 生成架构",
         command=self.generate_novel_architecture_ui,
         font=("Microsoft YaHei", 12)
     )
@@ -69,7 +72,7 @@ def build_left_layout(self):
 
     self.btn_generate_directory = ctk.CTkButton(
         self.step_buttons_frame,
-        text="Step2. 生成目录",
+        text="步骤2 · 生成目录",
         command=self.generate_chapter_blueprint_ui,
         font=("Microsoft YaHei", 12)
     )
@@ -77,7 +80,7 @@ def build_left_layout(self):
 
     self.btn_generate_chapter = ctk.CTkButton(
         self.step_buttons_frame,
-        text="Step3. 生成草稿",
+        text="步骤3 · 生成草稿",
         command=self.generate_chapter_draft_ui,
         font=("Microsoft YaHei", 12)
     )
@@ -85,7 +88,7 @@ def build_left_layout(self):
 
     self.btn_finalize_chapter = ctk.CTkButton(
         self.step_buttons_frame,
-        text="Step4. 定稿章节",
+        text="步骤4 · 定稿章节",
         command=self.finalize_chapter_ui,
         font=("Microsoft YaHei", 12)
     )
@@ -119,7 +122,12 @@ def build_right_layout(self):
     self.right_frame.columnconfigure(0, weight=1)
 
     # 配置区（AI/Embedding）
-    self.config_frame = ctk.CTkFrame(self.right_frame, corner_radius=10, border_width=2, border_color="gray")
+    self.config_frame = ctk.CTkFrame(
+        self.right_frame,
+        corner_radius=10,
+        border_width=1,
+        border_color=SURFACE_BORDER,
+    )
     self.config_frame.grid(row=0, column=0, sticky="ew", padx=5, pady=5)
     self.config_frame.columnconfigure(0, weight=1)
     # 其余部分将在 config_tab.py 与 novel_params_tab.py 中构建

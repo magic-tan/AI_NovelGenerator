@@ -28,7 +28,7 @@ def build_setting_tab(self):
     def update_word_count(event=None):
         text = self.setting_text.get("0.0", "end-1c")
         count = get_word_count(text)
-        self.setting_word_count_label.configure(text=f"字数：{count}")
+        self.setting_word_count_label.configure(text=self.localized_text(f"字数：{count}"))
 
     self.setting_text.bind("<KeyRelease>", update_word_count)
     self.setting_text.bind("<ButtonRelease>", update_word_count)

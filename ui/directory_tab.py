@@ -26,7 +26,7 @@ def build_directory_tab(self):
     def update_word_count(event=None):
         text = self.directory_text.get("0.0", "end-1c")
         count = get_word_count(text)
-        self.directory_word_count_label.configure(text=f"字数：{count}")
+        self.directory_word_count_label.configure(text=self.localized_text(f"字数：{count}"))
     
     self.directory_text.bind("<KeyRelease>", update_word_count)
     self.directory_text.bind("<ButtonRelease>", update_word_count)

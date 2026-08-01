@@ -30,7 +30,7 @@ def build_summary_tab(self):
     def update_word_count(event=None):
         text = self.summary_text.get("0.0", "end-1c")
         count = get_word_count(text)
-        self.word_count_label.configure(text=f"字数：{count}")
+        self.word_count_label.configure(text=self.localized_text(f"字数：{count}"))
 
     self.summary_text.bind("<KeyRelease>", update_word_count)
     self.summary_text.bind("<ButtonRelease>", update_word_count)

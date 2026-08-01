@@ -1,6 +1,13 @@
 # ui/novel_params_tab.py
 # -*- coding: utf-8 -*-
 import customtkinter as ctk
+from ui.theme import (
+    DANGER,
+    DANGER_HOVER,
+    QUIET_HOVER,
+    QUIET_TEXT,
+    SURFACE_BORDER,
+)
 from tkinter import filedialog, messagebox
 from ui.context_menu import TextWidgetContextMenu
 from tooltips import tooltips
@@ -11,7 +18,7 @@ def build_novel_params_area(self, start_row=1):
     self.params_frame.columnconfigure(1, weight=1)
 
     # 1) 主题(Topic)
-    create_label_with_help_for_novel_params(self, parent=self.params_frame, label_text="主题(Topic):", tooltip_key="topic", row=0, column=0, font=("Microsoft YaHei", 12), sticky="ne")
+    create_label_with_help_for_novel_params(self, parent=self.params_frame, label_text="主题：", tooltip_key="topic", row=0, column=0, font=("Microsoft YaHei", 12), sticky="ne")
     self.topic_text = ctk.CTkTextbox(self.params_frame, height=80, wrap="word", font=("Microsoft YaHei", 12))
     TextWidgetContextMenu(self.topic_text)
     self.topic_text.grid(row=0, column=1, padx=5, pady=5, sticky="nsew")
@@ -19,7 +26,7 @@ def build_novel_params_area(self, start_row=1):
         self.topic_text.insert("0.0", self.topic_default)
 
     # 2) 类型(Genre)
-    create_label_with_help_for_novel_params(self, parent=self.params_frame, label_text="类型(Genre):", tooltip_key="genre", row=1, column=0, font=("Microsoft YaHei", 12))
+    create_label_with_help_for_novel_params(self, parent=self.params_frame, label_text="类型：", tooltip_key="genre", row=1, column=0, font=("Microsoft YaHei", 12))
     genre_entry = ctk.CTkEntry(self.params_frame, textvariable=self.genre_var, font=("Microsoft YaHei", 12))
     genre_entry.grid(row=1, column=1, padx=5, pady=5, sticky="ew")
 
@@ -116,7 +123,8 @@ def build_optional_buttons_area(self, start_row=2):
     self.btn_import_knowledge.grid(row=0, column=1, padx=5, pady=5, sticky="ew")
 
     self.btn_clear_vectorstore = ctk.CTkButton(
-        self.optional_btn_frame, text="清空向量库", fg_color="red", 
+        self.optional_btn_frame, text="清空向量库", fg_color=DANGER,
+        hover_color=DANGER_HOVER,
         command=self.clear_vectorstore_handler, font=("Microsoft YaHei", 12), width=100
     )
     self.btn_clear_vectorstore.grid(row=0, column=2, padx=5, pady=5, sticky="ew")
@@ -141,6 +149,8 @@ def create_label_with_help_for_novel_params(self, parent, label_text, tooltip_ke
     label = ctk.CTkLabel(frame, text=label_text, font=font)
     label.pack(side="left")
     btn = ctk.CTkButton(frame, text="?", width=22, height=22, font=("Microsoft YaHei", 10),
+                        fg_color="transparent", hover_color=QUIET_HOVER,
+                        border_width=1, border_color=SURFACE_BORDER, text_color=QUIET_TEXT,
                         command=lambda: messagebox.showinfo("参数说明", tooltips.get(tooltip_key, "暂无说明")))
     btn.pack(side="left", padx=3)
     return frame

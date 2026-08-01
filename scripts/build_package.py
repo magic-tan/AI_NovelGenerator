@@ -30,6 +30,17 @@ def run_optional(*args: str) -> bool:
         return False
 
 
+def remove_signature_if_present(path: Path) -> None:
+    print("+", "codesign", "--remove-signature", str(path))
+    subprocess.run(
+        ("codesign", "--remove-signature", str(path)),
+        cwd=ROOT,
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 def build(target: str) -> None:
     if target not in {"macos", "windows"}:
         raise SystemExit("target must be 'macos' or 'windows'")
@@ -55,6 +66,9 @@ def build(target: str) -> None:
         if signed:
             run("codesign", "--verify", "--deep", str(app_path))
         else:
+            executable_path = app_path / "Contents" / "MacOS" / "NovelGenerator"
+            remove_signature_if_present(executable_path)
+            print("Warning: removed incomplete macOS signature left by the failed signing pass.")
             print("Warning: skipping code-sign verification because signing could not complete.")
         # macOS 26 attaches protected provenance metadata to locally produced
         # files; normal deep verification validates the ad-hoc signature while
@@ -64,6 +78,8 @@ def build(target: str) -> None:
             "create",
             "-volname",
             "Novel Generator",
+            "-fs",
+            "HFS+",
             "-srcfolder",
             str(app_path),
             "-ov",

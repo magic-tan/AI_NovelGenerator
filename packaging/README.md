@@ -12,9 +12,11 @@ Run on macOS from the project root:
 .venv/bin/python scripts/build_package.py --target macos
 ```
 
-The result is `dist/NovelGenerator-macOS.dmg`. The local build will try to
-ad-hoc sign the app bundle, but if macOS refuses due to provenance metadata the
-script still creates the DMG so packaging can finish on this machine.
+The result is `dist/NovelGenerator-macOS.dmg`. The DMG is created as HFS+ for
+compatibility with older macOS versions. The local build will try to ad-hoc sign
+the app bundle, but if macOS refuses due to provenance metadata the script
+removes the incomplete signature and still creates the DMG so packaging can
+finish on this machine.
 
 ## Windows installer
 

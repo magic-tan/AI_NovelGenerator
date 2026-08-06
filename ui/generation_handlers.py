@@ -62,6 +62,8 @@ def generate_novel_architecture_ui(self):
                     self.safe_log(f"旧小说已归档至：{archived_to}")
                 clear_novel_workspace(filepath)
                 clear_novel_meta(filepath)
+                # 清空各标签页残留的旧小说内容（保留主题/类型等参数输入，新架构要用）
+                self.master.after(0, lambda: self._reset_loaded_novel_ui())
 
             self.safe_log("开始生成小说架构...")
             Novel_architecture_generate(
@@ -849,14 +851,71 @@ def start_new_novel_handler(self):
             clear_novel_workspace(filepath)
             clear_novel_meta(filepath)
             self.safe_log("✅ 工作区已清空，可以开始生成新小说了。")
-            # 重置界面：清空章节内容框、章节号回到 1
-            self.master.after(0, lambda: self.chapter_result.delete("0.0", "end"))
-            self.master.after(0, lambda: self.chapter_num_var.set("1"))
+            # 重置所有标签页的界面（必须在主线程操作 Tkinter 控件）
+            self.master.after(0, lambda: self._reset_ui_for_new_novel())
         except Exception:
             self.handle_exception("新建小说时出错")
         finally:
             self.enable_button_safe(self.btn_new_novel)
     threading.Thread(target=task, daemon=True).start()
+
+def _reset_loaded_novel_ui(self):
+    """清空各标签页上"已加载的小说内容"（架构/目录/角色/摘要/章节列表/本章内容）。
+
+    在主线程调用（tkinter 非线程安全）。不清空主题/类型等参数输入框 —— 那些属于
+    "用户即将用于新小说的输入"。用于参数变化自动归档后的界面同步。
+    """
+    # —— Main 标签页 ——
+    self.chapter_result.delete("0.0", "end")
+    self.chapter_num_var.set("1")
+
+    # —— 四个文本编辑标签页（Novel Architecture / Blueprint / Character / Summary）——
+    for attr in ("setting_text", "directory_text", "character_text", "summary_text"):
+        widget = getattr(self, attr, None)
+        if widget is not None:
+            try:
+                widget.delete("0.0", "end")
+            except Exception:
+                pass
+
+    # —— 字数标签归零 ——
+    zero_label = self.localized_text("字数：0")
+    for attr in ("setting_word_count_label", "directory_word_count_label",
+                 "character_wordcount_label", "word_count_label",
+                 "chapters_word_count_label"):
+        widget = getattr(self, attr, None)
+        if widget is not None:
+            try:
+                widget.configure(text=zero_label)
+            except Exception:
+                pass
+    try:
+        self.chapter_label.configure(
+            text=self.localized_text("本章内容（可编辑）  字数：0")
+        )
+    except Exception:
+        pass
+
+    # —— Chapters Manage：刷新下拉列表（refresh_chapters_list 自带「目录不存在→清空」分支）——
+    try:
+        self.refresh_chapters_list()
+    except Exception:
+        pass
+
+
+def _reset_ui_for_new_novel(self):
+    """手动「新建小说」后的完整界面重置：在清空已加载内容的基础上，再清空主题/内容
+    指导/核心人物等参数输入框，让用户从空白开始。在主线程调用。
+    """
+    self._reset_loaded_novel_ui()
+    # —— 参数输入框：清空主题/内容指导/核心人物 ——
+    for attr in ("topic_text", "user_guide_text", "char_inv_text"):
+        widget = getattr(self, attr, None)
+        if widget is not None:
+            try:
+                widget.delete("0.0", "end")
+            except Exception:
+                pass
 
 def clear_vectorstore_handler(self):
     filepath = self.filepath_var.get().strip()

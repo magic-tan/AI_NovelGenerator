@@ -8,7 +8,7 @@ import customtkinter as ctk
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from .role_library import RoleLibrary
-from .theme import QUIET_HOVER, QUIET_TEXT, SURFACE_BORDER
+from .theme import QUIET_HOVER, QUIET_TEXT, SURFACE_BORDER, PRIMARY, PRIMARY_HOVER
 from .localization import localize_ui, translate_text
 from llm_adapters import create_llm_adapter
 import config_manager
@@ -32,6 +32,8 @@ from ui.generation_handlers import (
     show_plot_arcs_ui,
     generate_batch_ui,
     start_new_novel_handler,
+    _reset_loaded_novel_ui,
+    _reset_ui_for_new_novel,
 )
 from ui.setting_tab import build_setting_tab, load_novel_architecture, save_novel_architecture
 from ui.directory_tab import build_directory_tab, load_chapter_blueprint, save_chapter_blueprint
@@ -191,6 +193,20 @@ class NovelGeneratorGUI:
         build_summary_tab(self)
         build_chapters_tab(self)
         build_other_settings_tab(self)
+
+        # 「新建小说」按钮：整个窗口左上角（与右上角的 English Mode 按钮对称）。
+        # 归档当前小说到 archive/ 子目录并清空工作区，开始全新一部小说。
+        self.btn_new_novel = ctk.CTkButton(
+            self.master,
+            text="✦ 新建小说",
+            command=self.start_new_novel_handler,
+            font=("Microsoft YaHei", 12),
+            width=110,
+            height=20,
+            fg_color=PRIMARY,
+            hover_color=PRIMARY_HOVER,
+        )
+        self.btn_new_novel.place(relx=0.02, rely=0.015, anchor="nw")
 
         # English Mode Button
         self.english_mode_btn = ctk.CTkButton(
@@ -449,6 +465,8 @@ class NovelGeneratorGUI:
     generate_batch_ui = generate_batch_ui
     import_knowledge_handler = import_knowledge_handler
     start_new_novel_handler = start_new_novel_handler
+    _reset_loaded_novel_ui = _reset_loaded_novel_ui
+    _reset_ui_for_new_novel = _reset_ui_for_new_novel
     clear_vectorstore_handler = clear_vectorstore_handler
     show_plot_arcs_ui = show_plot_arcs_ui
     load_config_btn = load_config_btn

@@ -3,7 +3,7 @@
 import customtkinter as ctk
 from tkinter import messagebox
 from ui.context_menu import TextWidgetContextMenu
-from ui.theme import SURFACE_BORDER
+from ui.theme import SURFACE_BORDER, PRIMARY, PRIMARY_HOVER
 
 def build_main_tab(self):
     """
@@ -38,6 +38,18 @@ def build_left_layout(self):
 
     self.chapter_label = ctk.CTkLabel(self.left_frame, text="本章内容（可编辑）  字数：0", font=("Microsoft YaHei", 12))
     self.chapter_label.grid(row=0, column=0, padx=5, pady=(5, 0), sticky="w")
+
+    # 左上角「新建小说」按钮：归档当前小说 + 清空工作区，开始全新一部
+    self.btn_new_novel = ctk.CTkButton(
+        self.left_frame,
+        text="✦ 新建小说",
+        command=self.start_new_novel_handler,
+        font=("Microsoft YaHei", 12),
+        width=110,
+        fg_color=PRIMARY,
+        hover_color=PRIMARY_HOVER,
+    )
+    self.btn_new_novel.grid(row=0, column=0, padx=(0, 5), pady=(5, 0), sticky="e")
 
     # 章节文本编辑框
     self.chapter_result = ctk.CTkTextbox(self.left_frame, wrap="word", font=("Microsoft YaHei", 14))

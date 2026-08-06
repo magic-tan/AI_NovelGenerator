@@ -30,7 +30,8 @@ from ui.generation_handlers import (
     import_knowledge_handler,
     clear_vectorstore_handler,
     show_plot_arcs_ui,
-    generate_batch_ui
+    generate_batch_ui,
+    start_new_novel_handler,
 )
 from ui.setting_tab import build_setting_tab, load_novel_architecture, save_novel_architecture
 from ui.directory_tab import build_directory_tab, load_chapter_blueprint, save_chapter_blueprint
@@ -447,6 +448,7 @@ class NovelGeneratorGUI:
     do_consistency_check = do_consistency_check
     generate_batch_ui = generate_batch_ui
     import_knowledge_handler = import_knowledge_handler
+    start_new_novel_handler = start_new_novel_handler
     clear_vectorstore_handler = clear_vectorstore_handler
     show_plot_arcs_ui = show_plot_arcs_ui
     load_config_btn = load_config_btn

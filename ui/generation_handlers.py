@@ -7,7 +7,10 @@ from tkinter import messagebox, filedialog
 import customtkinter as ctk
 import traceback
 import glob
-from utils import read_file, save_string_to_txt, clear_file_content, get_word_count
+from utils import (
+    read_file, save_string_to_txt, clear_file_content, get_word_count,
+    archive_novel, clear_novel_workspace, has_novel_data,
+)
 from novel_generator import (
     Novel_architecture_generate,
     Chapter_blueprint_generate,
@@ -17,6 +20,9 @@ from novel_generator import (
     clear_vector_store,
     enrich_chapter_text,
     build_chapter_prompt
+)
+from novel_generator.project import (
+    detect_param_change, save_novel_meta, clear_novel_meta,
 )
 from consistency_checker import check_consistency
 
@@ -47,6 +53,16 @@ def generate_novel_architecture_ui(self):
     def task():
         self.disable_button_safe(self.btn_generate_architecture)
         try:
+            # 参数变化检测：若已有旧小说且主题/类型/章节数变了，强制归档旧小说并清空工作区，
+            # 避免新旧小说数据混淆（partial_architecture.json / chapters / global_summary 等）。
+            if detect_param_change(filepath, topic, genre, num_chapters):
+                self.safe_log("检测到小说主题/类型/章节数变化，自动归档旧小说并清空工作区...")
+                archived_to = archive_novel(filepath, topic)
+                if archived_to:
+                    self.safe_log(f"旧小说已归档至：{archived_to}")
+                clear_novel_workspace(filepath)
+                clear_novel_meta(filepath)
+
             self.safe_log("开始生成小说架构...")
             Novel_architecture_generate(
                 interface_format=interface_format,
@@ -63,6 +79,8 @@ def generate_novel_architecture_ui(self):
                 timeout=timeout_val,
                 user_guidance=user_guidance  # 添加内容指导参数
             )
+            # 记录本次架构的核心参数，作为下次"是否开始了一部新小说"的比对基准
+            save_novel_meta(filepath, topic, genre, num_chapters)
             self.safe_log("✅ 小说架构生成完成。请在 'Novel Architecture' 标签页查看或编辑。")
         except Exception:
             self.handle_exception("生成小说架构时出错")
@@ -795,6 +813,50 @@ def import_knowledge_handler(self):
         except Exception as e:
             self.enable_button_safe(self.btn_import_knowledge)
             messagebox.showerror("错误", f"线程启动失败: {str(e)}")
+
+def start_new_novel_handler(self):
+    """新建小说：归档当前小说到 archive/ 子目录，清空工作区，重置界面。
+
+    旧小说数据完整保留在 filepath/archive/<主题>_<时间戳>/ 下，可随时查看；
+    工作区被清空，以便从零开始生成全新一部小说，避免新旧数据混淆。
+    """
+    filepath = self.filepath_var.get().strip()
+    if not filepath:
+        messagebox.showwarning("警告", "请先配置保存文件路径。")
+        return
+
+    if not has_novel_data(filepath):
+        messagebox.showinfo("提示", "当前没有旧小说数据，可以直接生成新小说。")
+        return
+
+    # 主题作为归档目录名的一部分（取当前界面填写的主题）
+    label = self.topic_text.get("0.0", "end").strip()
+    if not messagebox.askyesno(
+        "确认新建小说",
+        "这将把当前小说归档到 archive/ 子目录并清空工作区，开始全新一部小说。\n\n"
+        "旧小说会完整保存在归档目录里，可随时查看。\n确定吗？",
+    ):
+        return
+
+    def task():
+        self.disable_button_safe(self.btn_new_novel)
+        try:
+            archived_to = archive_novel(filepath, label)
+            if archived_to:
+                self.safe_log(f"✅ 旧小说已归档至：{archived_to}")
+            else:
+                self.safe_log("没有需要归档的旧小说数据。")
+            clear_novel_workspace(filepath)
+            clear_novel_meta(filepath)
+            self.safe_log("✅ 工作区已清空，可以开始生成新小说了。")
+            # 重置界面：清空章节内容框、章节号回到 1
+            self.master.after(0, lambda: self.chapter_result.delete("0.0", "end"))
+            self.master.after(0, lambda: self.chapter_num_var.set("1"))
+        except Exception:
+            self.handle_exception("新建小说时出错")
+        finally:
+            self.enable_button_safe(self.btn_new_novel)
+    threading.Thread(target=task, daemon=True).start()
 
 def clear_vectorstore_handler(self):
     filepath = self.filepath_var.get().strip()

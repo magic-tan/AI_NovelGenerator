@@ -112,23 +112,52 @@ def compile_modern_macos_icon(app_path: Path, required: bool) -> None:
     )
 
 
+def sign_app_bundle(app_path: Path, identity: str) -> None:
+    """Sign a PyInstaller .app from the inside out.
+
+    `codesign --deep` is deprecated and on macOS 26 leaves nested frameworks
+    (e.g. Python.framework) unsigned, which makes Gatekeeper reject the launch
+    with "invalid resource directory". Sign each .so/.dylib and framework
+    first, then the outer bundle — Apple's recommended order.
+    """
+    # 1. dynamic libraries and extensions
+    for item in app_path.rglob("*"):
+        if item.is_file() and item.suffix in {".so", ".dylib"}:
+            run("codesign", "--force", "--sign", identity, str(item))
+
+    # 2. Python frameworks (sign inner binaries first, then the framework)
+    for framework in [*app_path.glob("Contents/Frameworks/*.framework"),
+                      *app_path.glob("Contents/Resources/*.framework")]:
+        for inner in framework.rglob("*"):
+            if inner.is_file() and inner.stat().st_mode & 0o111:
+                run("codesign", "--force", "--sign", identity, str(inner))
+        run("codesign", "--force", "--sign", identity, str(framework))
+
+    # 3. outer bundle
+    run("codesign", "--force", "--sign", identity, str(app_path))
+
+    run("codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app_path))
+
+
 def create_signed_macos_dmg(app_path: Path, dmg_path: Path) -> None:
     """Sign a metadata-clean staging copy and package only that verified app."""
     with tempfile.TemporaryDirectory(prefix="novel-generator-package-") as temp_dir:
         clean_app = Path(temp_dir) / app_path.name
-        run("ditto", "--norsrc", str(app_path), str(clean_app))
+        # ditto with --noextattr/--noqtn/--noacl strips macOS 26 protected
+        # provenance metadata that otherwise breaks ad-hoc signing.
+        run(
+            "ditto",
+            "--norsrc",
+            "--noextattr",
+            "--noqtn",
+            "--noacl",
+            str(app_path),
+            str(clean_app),
+        )
         run("xattr", "-cr", str(clean_app))
 
         identity = os.environ.get("MACOS_CODESIGN_IDENTITY", "-")
-        run("codesign", "--force", "--deep", "--sign", identity, str(clean_app))
-        run(
-            "codesign",
-            "--verify",
-            "--deep",
-            "--strict",
-            "--verbose=2",
-            str(clean_app),
-        )
+        sign_app_bundle(clean_app, identity)
 
         run(
             "hdiutil",

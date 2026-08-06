@@ -171,6 +171,9 @@ class NovelGeneratorGUI:
             self.scene_location_var = ctk.StringVar(value="")
             self.time_constraint_var = ctk.StringVar(value="")
             self.user_guidance_default = ""
+            self.webdav_url_var = ctk.StringVar(value="")
+            self.webdav_username_var = ctk.StringVar(value="")
+            self.webdav_password_var = ctk.StringVar(value="")
 
         # --------------- 整体Tab布局 ---------------
         self.tabview = ctk.CTkTabview(self.master)

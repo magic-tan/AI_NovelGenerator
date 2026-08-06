@@ -29,28 +29,24 @@ def generate_novel_architecture_ui(self):
     if not messagebox.askyesno("确认", "确定要生成小说架构吗？"):
         return
 
+    # 在主线程预先读取所有控件值（tkinter 非线程安全）
+    arch_cfg = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]
+    interface_format = arch_cfg["interface_format"]
+    api_key = arch_cfg["api_key"]
+    base_url = arch_cfg["base_url"]
+    model_name = arch_cfg["model_name"]
+    temperature = arch_cfg["temperature"]
+    max_tokens = arch_cfg["max_tokens"]
+    timeout_val = arch_cfg["timeout"]
+    topic = self.topic_text.get("0.0", "end").strip()
+    genre = self.genre_var.get().strip()
+    num_chapters = self.safe_get_int(self.num_chapters_var, 10)
+    word_number = self.safe_get_int(self.word_number_var, 3000)
+    user_guidance = self.user_guide_text.get("0.0", "end").strip()
+
     def task():
         self.disable_button_safe(self.btn_generate_architecture)
         try:
-
-
-            interface_format = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["interface_format"]
-            api_key = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["api_key"]
-            base_url = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["base_url"]
-            model_name = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["model_name"]
-            temperature = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["temperature"]
-            max_tokens = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["max_tokens"]
-            timeout_val = self.loaded_config["llm_configs"][self.architecture_llm_var.get()]["timeout"]
-
-
-
-            topic = self.topic_text.get("0.0", "end").strip()
-            genre = self.genre_var.get().strip()
-            num_chapters = self.safe_get_int(self.num_chapters_var, 10)
-            word_number = self.safe_get_int(self.word_number_var, 3000)
-            # 获取内容指导
-            user_guidance = self.user_guide_text.get("0.0", "end").strip()
-
             self.safe_log("开始生成小说架构...")
             Novel_architecture_generate(
                 interface_format=interface_format,
@@ -83,23 +79,21 @@ def generate_chapter_blueprint_ui(self):
     if not messagebox.askyesno("确认", "确定要生成章节目录吗？"):
         return
 
+    # 在主线程预先读取所有控件值（tkinter 非线程安全）
+    number_of_chapters = self.safe_get_int(self.num_chapters_var, 10)
+    outline_cfg = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]
+    interface_format = outline_cfg["interface_format"]
+    api_key = outline_cfg["api_key"]
+    base_url = outline_cfg["base_url"]
+    model_name = outline_cfg["model_name"]
+    temperature = outline_cfg["temperature"]
+    max_tokens = outline_cfg["max_tokens"]
+    timeout_val = outline_cfg["timeout"]
+    user_guidance = self.user_guide_text.get("0.0", "end").strip()  # 新增获取用户指导
+
     def task():
         self.disable_button_safe(self.btn_generate_directory)
         try:
-
-            number_of_chapters = self.safe_get_int(self.num_chapters_var, 10)
-
-            interface_format = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["interface_format"]
-            api_key = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["api_key"]
-            base_url = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["base_url"]
-            model_name = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["model_name"]
-            temperature = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["temperature"]
-            max_tokens = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["max_tokens"]
-            timeout_val = self.loaded_config["llm_configs"][self.chapter_outline_llm_var.get()]["timeout"]
-
-
-            user_guidance = self.user_guide_text.get("0.0", "end").strip()  # 新增获取用户指导
-
             self.safe_log("开始生成章节蓝图...")
             Chapter_blueprint_generate(
                 interface_format=interface_format,
@@ -126,33 +120,34 @@ def generate_chapter_draft_ui(self):
         messagebox.showwarning("警告", "请先配置保存文件路径。")
         return
 
+    # 在主线程预先读取所有控件值（tkinter 非线程安全）
+    prompt_draft_cfg = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]
+    interface_format = prompt_draft_cfg["interface_format"]
+    api_key = prompt_draft_cfg["api_key"]
+    base_url = prompt_draft_cfg["base_url"]
+    model_name = prompt_draft_cfg["model_name"]
+    temperature = prompt_draft_cfg["temperature"]
+    max_tokens = prompt_draft_cfg["max_tokens"]
+    timeout_val = prompt_draft_cfg["timeout"]
+
+    chap_num = self.safe_get_int(self.chapter_num_var, 1)
+    word_number = self.safe_get_int(self.word_number_var, 3000)
+    user_guidance = self.user_guide_text.get("0.0", "end").strip()
+
+    char_inv = self.characters_involved_var.get().strip()
+    key_items = self.key_items_var.get().strip()
+    scene_loc = self.scene_location_var.get().strip()
+    time_constr = self.time_constraint_var.get().strip()
+
+    embedding_api_key = self.embedding_api_key_var.get().strip()
+    embedding_url = self.embedding_url_var.get().strip()
+    embedding_interface_format = self.embedding_interface_format_var.get().strip()
+    embedding_model_name = self.embedding_model_name_var.get().strip()
+    embedding_k = self.safe_get_int(self.embedding_retrieval_k_var, 4)
+
     def task():
         self.disable_button_safe(self.btn_generate_chapter)
         try:
-
-            interface_format = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["interface_format"]
-            api_key = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["api_key"]
-            base_url = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["base_url"]
-            model_name = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["model_name"]
-            temperature = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["temperature"]
-            max_tokens = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["max_tokens"]
-            timeout_val = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["timeout"]
-
-
-            chap_num = self.safe_get_int(self.chapter_num_var, 1)
-            word_number = self.safe_get_int(self.word_number_var, 3000)
-            user_guidance = self.user_guide_text.get("0.0", "end").strip()
-
-            char_inv = self.characters_involved_var.get().strip()
-            key_items = self.key_items_var.get().strip()
-            scene_loc = self.scene_location_var.get().strip()
-            time_constr = self.time_constraint_var.get().strip()
-
-            embedding_api_key = self.embedding_api_key_var.get().strip()
-            embedding_url = self.embedding_url_var.get().strip()
-            embedding_interface_format = self.embedding_interface_format_var.get().strip()
-            embedding_model_name = self.embedding_model_name_var.get().strip()
-            embedding_k = self.safe_get_int(self.embedding_retrieval_k_var, 4)
 
             self.safe_log(f"生成第{chap_num}章草稿：准备生成请求提示词...")
 
@@ -272,7 +267,17 @@ def generate_chapter_draft_ui(self):
                 # 若用户直接关闭弹窗，则调用 on_cancel 处理
                 dialog.protocol("WM_DELETE_WINDOW", on_cancel)
                 dialog.grab_set()
-            self.master.after(0, create_dialog)
+
+            def safe_create_dialog():
+                # 即使对话框创建失败也要释放 worker 线程，避免 event.wait() 永久阻塞
+                try:
+                    create_dialog()
+                except Exception:
+                    self.handle_exception("打开提示词编辑窗口失败")
+                    result["prompt"] = None
+                    event.set()
+
+            self.master.after(0, safe_create_dialog)
             event.wait()  # 等待用户操作完成
             edited_prompt = result["prompt"]
             if edited_prompt is None:
@@ -339,27 +344,24 @@ def finalize_chapter_ui(self):
 
     self.disable_button_safe(self.btn_finalize_chapter)
 
+    # 在主线程预先读取剩余控件值（tkinter 非线程安全）
+    final_cfg = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]
+    interface_format = final_cfg["interface_format"]
+    api_key = final_cfg["api_key"]
+    base_url = final_cfg["base_url"]
+    model_name = final_cfg["model_name"]
+    temperature = final_cfg["temperature"]
+    max_tokens = final_cfg["max_tokens"]
+    timeout_val = final_cfg["timeout"]
+    embedding_api_key = self.embedding_api_key_var.get().strip()
+    embedding_url = self.embedding_url_var.get().strip()
+    embedding_interface_format = self.embedding_interface_format_var.get().strip()
+    embedding_model_name = self.embedding_model_name_var.get().strip()
+    chap_num = self.safe_get_int(self.chapter_num_var, 1)
+
     def task():
         nonlocal edited_text
         try:
-
-            interface_format = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["interface_format"]
-            api_key = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["api_key"]
-            base_url = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["base_url"]
-            model_name = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["model_name"]
-            temperature = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["temperature"]
-            max_tokens = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["max_tokens"]
-            timeout_val = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["timeout"]
-
-
-            embedding_api_key = self.embedding_api_key_var.get().strip()
-            embedding_url = self.embedding_url_var.get().strip()
-            embedding_interface_format = self.embedding_interface_format_var.get().strip()
-            embedding_model_name = self.embedding_model_name_var.get().strip()
-
-            chap_num = self.safe_get_int(self.chapter_num_var, 1)
-            word_number = self.safe_get_int(self.word_number_var, 3000)
-
             self.safe_log(f"开始定稿第{chap_num}章...")
 
             chapters_dir = os.path.join(filepath, "chapters")
@@ -417,19 +419,21 @@ def do_consistency_check(self):
         messagebox.showwarning("警告", "请先配置保存文件路径。")
         return
 
+    # 在主线程预先读取所有控件值（tkinter 非线程安全）
+    review_cfg = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]
+    interface_format = review_cfg["interface_format"]
+    api_key = review_cfg["api_key"]
+    base_url = review_cfg["base_url"]
+    model_name = review_cfg["model_name"]
+    temperature = review_cfg["temperature"]
+    max_tokens = review_cfg["max_tokens"]
+    timeout = review_cfg["timeout"]
+
+    chap_num = self.safe_get_int(self.chapter_num_var, 1)
+
     def task():
         self.disable_button_safe(self.btn_check_consistency)
         try:
-            interface_format = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["interface_format"]
-            api_key = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["api_key"]
-            base_url = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["base_url"]
-            model_name = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["model_name"]
-            temperature = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["temperature"]
-            max_tokens = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["max_tokens"]
-            timeout = self.loaded_config["llm_configs"][self.consistency_review_llm_var.get()]["timeout"]
-
-
-            chap_num = self.safe_get_int(self.chapter_num_var, 1)
             chap_file = os.path.join(filepath, "chapters", f"chapter_{chap_num}.txt")
             chapter_text = read_file(chap_file)
 
@@ -549,31 +553,11 @@ def generate_batch_ui(self):
         return result
     
     def generate_chapter_batch(self ,i ,word, min, auto_enrich):
-        draft_interface_format = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["interface_format"]
-        draft_api_key = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["api_key"]
-        draft_base_url = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["base_url"]
-        draft_model_name = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["model_name"]
-        draft_temperature = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["temperature"]
-        draft_max_tokens = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["max_tokens"]
-        draft_timeout = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]["timeout"]
-        user_guidance = self.user_guide_text.get("0.0", "end").strip()  
-
-        char_inv = self.characters_involved_var.get().strip()
-        key_items = self.key_items_var.get().strip()
-        scene_loc = self.scene_location_var.get().strip()
-        time_constr = self.time_constraint_var.get().strip()
-
-        embedding_api_key = self.embedding_api_key_var.get().strip()
-        embedding_url = self.embedding_url_var.get().strip()
-        embedding_interface_format = self.embedding_interface_format_var.get().strip()
-        embedding_model_name = self.embedding_model_name_var.get().strip()
-        embedding_k = self.safe_get_int(self.embedding_retrieval_k_var, 4)
-
         prompt_text = build_chapter_prompt(
             api_key=draft_api_key,
             base_url=draft_base_url,
             model_name=draft_model_name,
-            filepath=self.filepath_var.get().strip(),
+            filepath=batch_filepath,
             novel_number=i,
             word_number=word,
             temperature=draft_temperature,
@@ -592,8 +576,8 @@ def generate_batch_ui(self):
             timeout=draft_timeout,
         )
         final_prompt = prompt_text
-        role_names = [name.strip() for name in self.char_inv_text.get("0.0", "end").split("\n")]
-        role_lib_path = os.path.join(self.filepath_var.get().strip(), "角色库")
+        role_names = [name.strip() for name in char_inv_text_content.split("\n")]
+        role_lib_path = os.path.join(batch_filepath, "角色库")
         role_contents = []
         if os.path.exists(role_lib_path):
             for root, dirs, files in os.walk(role_lib_path):
@@ -633,7 +617,7 @@ def generate_batch_ui(self):
             api_key=draft_api_key,
             base_url=draft_base_url,
             model_name=draft_model_name,
-            filepath=self.filepath_var.get().strip(),
+            filepath=batch_filepath,
             novel_number=i,
             word_number=word,
             temperature=draft_temperature,
@@ -655,15 +639,7 @@ def generate_batch_ui(self):
         if not draft_text.strip():
             raise RuntimeError(f"第{i}章草稿生成失败或无内容，已保留原章节文件")
 
-        finalize_interface_format = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["interface_format"]
-        finalize_api_key = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["api_key"]
-        finalize_base_url = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["base_url"]
-        finalize_model_name = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["model_name"]
-        finalize_temperature = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["temperature"]
-        finalize_max_tokens = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["max_tokens"]
-        finalize_timeout = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]["timeout"]
-
-        chapters_dir = os.path.join(self.filepath_var.get().strip(), "chapters")
+        chapters_dir = os.path.join(batch_filepath, "chapters")
         os.makedirs(chapters_dir, exist_ok=True)
         chapter_path = os.path.join(chapters_dir, f"chapter_{i}.txt")
         if get_word_count(draft_text) < 0.7 * min and auto_enrich:
@@ -689,7 +665,7 @@ def generate_batch_ui(self):
             base_url=finalize_base_url,
             model_name=finalize_model_name,
             temperature=finalize_temperature,
-            filepath=self.filepath_var.get().strip(),
+            filepath=batch_filepath,
             embedding_api_key=embedding_api_key,
             embedding_url=embedding_url,
             embedding_interface_format=embedding_interface_format,
@@ -704,7 +680,38 @@ def generate_batch_ui(self):
     if result["close"]:
         return
 
+    # 在主线程预先读取所有控件值（tkinter 非线程安全），供 worker 线程使用
+    batch_filepath = self.filepath_var.get().strip()
+    prompt_draft_cfg = self.loaded_config["llm_configs"][self.prompt_draft_llm_var.get()]
+    draft_interface_format = prompt_draft_cfg["interface_format"]
+    draft_api_key = prompt_draft_cfg["api_key"]
+    draft_base_url = prompt_draft_cfg["base_url"]
+    draft_model_name = prompt_draft_cfg["model_name"]
+    draft_temperature = prompt_draft_cfg["temperature"]
+    draft_max_tokens = prompt_draft_cfg["max_tokens"]
+    draft_timeout = prompt_draft_cfg["timeout"]
+    finalize_cfg = self.loaded_config["llm_configs"][self.final_chapter_llm_var.get()]
+    finalize_interface_format = finalize_cfg["interface_format"]
+    finalize_api_key = finalize_cfg["api_key"]
+    finalize_base_url = finalize_cfg["base_url"]
+    finalize_model_name = finalize_cfg["model_name"]
+    finalize_temperature = finalize_cfg["temperature"]
+    finalize_max_tokens = finalize_cfg["max_tokens"]
+    finalize_timeout = finalize_cfg["timeout"]
+    user_guidance = self.user_guide_text.get("0.0", "end").strip()
+    char_inv = self.characters_involved_var.get().strip()
+    key_items = self.key_items_var.get().strip()
+    scene_loc = self.scene_location_var.get().strip()
+    time_constr = self.time_constraint_var.get().strip()
+    embedding_api_key = self.embedding_api_key_var.get().strip()
+    embedding_url = self.embedding_url_var.get().strip()
+    embedding_interface_format = self.embedding_interface_format_var.get().strip()
+    embedding_model_name = self.embedding_model_name_var.get().strip()
+    embedding_k = self.safe_get_int(self.embedding_retrieval_k_var, 4)
+    char_inv_text_content = self.char_inv_text.get("0.0", "end")
+
     def batch_task():
+        self.disable_button_safe(self.btn_batch_generate)
         try:
             for i in range(int(result["start"]), int(result["end"]) + 1):
                 self.safe_log(f"批量生成：正在生成第 {i} 章...")
@@ -713,6 +720,8 @@ def generate_batch_ui(self):
             self.safe_log("✅ 批量生成全部完成。")
         except Exception:
             self.handle_exception("批量生成时出错")
+        finally:
+            self.enable_button_safe(self.btn_batch_generate)
 
     threading.Thread(target=batch_task, daemon=True).start()
 
@@ -723,17 +732,19 @@ def import_knowledge_handler(self):
         filetypes=[("Text Files", "*.txt"), ("All Files", "*.*")]
     )
     if selected_file:
+        # 在主线程预先读取所有控件值（tkinter 非线程安全）
+        emb_api_key = self.embedding_api_key_var.get().strip()
+        emb_url = self.embedding_url_var.get().strip()
+        emb_format = self.embedding_interface_format_var.get().strip()
+        emb_model = self.embedding_model_name_var.get().strip()
+        import_filepath = self.filepath_var.get().strip()
+
         def task():
             self.disable_button_safe(self.btn_import_knowledge)
             try:
-                emb_api_key = self.embedding_api_key_var.get().strip()
-                emb_url = self.embedding_url_var.get().strip()
-                emb_format = self.embedding_interface_format_var.get().strip()
-                emb_model = self.embedding_model_name_var.get().strip()
-
                 # 尝试不同编码读取文件
                 content = None
-                encodings = ['utf-8', 'gbk', 'gb2312', 'ansi']
+                encodings = ['utf-8', 'gbk', 'gb2312', 'cp1252']
                 for encoding in encodings:
                     try:
                         with open(selected_file, 'r', encoding=encoding) as f:
@@ -763,7 +774,7 @@ def import_knowledge_handler(self):
                         embedding_interface_format=emb_format,
                         embedding_model_name=emb_model,
                         file_path=temp_path,
-                        filepath=self.filepath_var.get().strip()
+                        filepath=import_filepath
                     )
                     self.safe_log("✅ 知识库文件导入完成。")
                 finally:

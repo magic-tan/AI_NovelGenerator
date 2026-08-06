@@ -4,13 +4,18 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
+import plistlib
+import shutil
 import subprocess
 import sys
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
+MODERN_MACOS_ICON = ROOT / "assets" / "NovelGenerator.icon"
 
 
 def run(*args: str) -> None:
@@ -18,30 +23,130 @@ def run(*args: str) -> None:
     subprocess.run(args, cwd=ROOT, check=True)
 
 
-def run_optional(*args: str) -> bool:
-    try:
-        run(*args)
-        return True
-    except subprocess.CalledProcessError as exc:
-        print(
-            f"Warning: {' '.join(args)} failed with exit code {exc.returncode}; "
-            "continuing without macOS code signing."
-        )
-        return False
+def deep_merge(target: dict, source: dict) -> None:
+    """Merge nested plist dictionaries without dropping PyInstaller keys."""
+    for key, value in source.items():
+        if isinstance(value, dict) and isinstance(target.get(key), dict):
+            deep_merge(target[key], value)
+        else:
+            target[key] = value
 
 
-def remove_signature_if_present(path: Path) -> None:
-    print("+", "codesign", "--remove-signature", str(path))
-    subprocess.run(
-        ("codesign", "--remove-signature", str(path)),
+def find_actool() -> bool:
+    result = subprocess.run(
+        ("xcrun", "--find", "actool"),
         cwd=ROOT,
         check=False,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    return result.returncode == 0
 
 
-def build(target: str) -> None:
+def compile_modern_macos_icon(app_path: Path, required: bool) -> None:
+    """Compile the macOS 26 Icon Composer asset into the app bundle."""
+    if not MODERN_MACOS_ICON.exists():
+        message = (
+            f"The macOS 26 Icon Composer asset is missing at {MODERN_MACOS_ICON}. "
+            "The legacy .icns icon will still work on older macOS releases."
+        )
+        if required:
+            raise FileNotFoundError(message)
+        print(f"Warning: {message}")
+        return
+    if not find_actool():
+        message = (
+            "Xcode 26 is required to compile the macOS 26 Icon Composer asset. "
+            "The legacy .icns icon will still work on older macOS releases."
+        )
+        if required:
+            raise RuntimeError(message)
+        print(f"Warning: {message}")
+        return
+
+    resources_path = app_path / "Contents" / "Resources"
+    info_path = app_path / "Contents" / "Info.plist"
+    with tempfile.TemporaryDirectory(prefix="novel-generator-icon-") as temp_dir:
+        partial_info = Path(temp_dir) / "icon-partial.plist"
+        run(
+            "xcrun",
+            "actool",
+            str(MODERN_MACOS_ICON),
+            "--compile",
+            str(resources_path),
+            "--output-format",
+            "human-readable-text",
+            "--notices",
+            "--warnings",
+            "--errors",
+            "--output-partial-info-plist",
+            str(partial_info),
+            "--app-icon",
+            "NovelGenerator",
+            "--include-all-app-icons",
+            "--enable-on-demand-resources",
+            "NO",
+            "--development-region",
+            "en",
+            "--target-device",
+            "mac",
+            "--minimum-deployment-target",
+            "26.0",
+            "--platform",
+            "macosx",
+        )
+
+        with info_path.open("rb") as info_file:
+            info = plistlib.load(info_file)
+        with partial_info.open("rb") as partial_file:
+            partial = plistlib.load(partial_file)
+        deep_merge(info, partial)
+        with info_path.open("wb") as info_file:
+            plistlib.dump(info, info_file)
+
+    # Keep the original .icns for macOS 15 and earlier. actool owns only the
+    # modern Assets.car payload and the additional plist declarations.
+    shutil.copy2(
+        ROOT / "assets" / "NovelGenerator.icns",
+        resources_path / "NovelGenerator.icns",
+    )
+
+
+def create_signed_macos_dmg(app_path: Path, dmg_path: Path) -> None:
+    """Sign a metadata-clean staging copy and package only that verified app."""
+    with tempfile.TemporaryDirectory(prefix="novel-generator-package-") as temp_dir:
+        clean_app = Path(temp_dir) / app_path.name
+        run("ditto", "--norsrc", str(app_path), str(clean_app))
+        run("xattr", "-cr", str(clean_app))
+
+        identity = os.environ.get("MACOS_CODESIGN_IDENTITY", "-")
+        run("codesign", "--force", "--deep", "--sign", identity, str(clean_app))
+        run(
+            "codesign",
+            "--verify",
+            "--deep",
+            "--strict",
+            "--verbose=2",
+            str(clean_app),
+        )
+
+        run(
+            "hdiutil",
+            "create",
+            "-volname",
+            "Novel Generator",
+            "-fs",
+            "HFS+",
+            "-srcfolder",
+            str(clean_app),
+            "-ov",
+            "-format",
+            "UDZO",
+            str(dmg_path),
+        )
+
+
+def build(target: str, require_modern_icon: bool = False) -> None:
     if target not in {"macos", "windows"}:
         raise SystemExit("target must be 'macos' or 'windows'")
 
@@ -58,35 +163,8 @@ def build(target: str) -> None:
         dmg_path = DIST / "NovelGenerator-macOS.dmg"
         if not app_path.exists():
             raise FileNotFoundError(app_path)
-        # Generated image assets may retain Finder metadata that prevents even
-        # local ad-hoc signing. Clear bundle metadata, then verify the finished
-        # bundle before placing it in the disk image when possible.
-        run("xattr", "-cr", str(app_path))
-        signed = run_optional("codesign", "--force", "--deep", "--sign", "-", str(app_path))
-        if signed:
-            run("codesign", "--verify", "--deep", str(app_path))
-        else:
-            executable_path = app_path / "Contents" / "MacOS" / "NovelGenerator"
-            remove_signature_if_present(executable_path)
-            print("Warning: removed incomplete macOS signature left by the failed signing pass.")
-            print("Warning: skipping code-sign verification because signing could not complete.")
-        # macOS 26 attaches protected provenance metadata to locally produced
-        # files; normal deep verification validates the ad-hoc signature while
-        # strict verification rejects that system-owned metadata.
-        run(
-            "hdiutil",
-            "create",
-            "-volname",
-            "Novel Generator",
-            "-fs",
-            "HFS+",
-            "-srcfolder",
-            str(app_path),
-            "-ov",
-            "-format",
-            "UDZO",
-            str(dmg_path),
-        )
+        compile_modern_macos_icon(app_path, require_modern_icon)
+        create_signed_macos_dmg(app_path, dmg_path)
         print(f"Created {dmg_path}")
     else:
         print(f"Created {DIST / 'NovelGenerator'}; run packaging/windows/NovelGenerator.iss with Inno Setup for the installer.")
@@ -95,4 +173,10 @@ def build(target: str) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", choices=("macos", "windows"), required=True)
-    build(parser.parse_args().target)
+    parser.add_argument(
+        "--require-modern-icon",
+        action="store_true",
+        help="fail the macOS build unless Xcode can compile the macOS 26 icon",
+    )
+    args = parser.parse_args()
+    build(args.target, require_modern_icon=args.require_modern_icon)

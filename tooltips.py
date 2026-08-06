@@ -33,5 +33,17 @@ tooltips = {
     "key_items": "在本章中出现的重要道具、线索或物品。",
     "scene_location": "本章主要发生的地点或场景描述。",
     "time_constraint": "本章剧情中涉及的时间压力或时限设置。",
-    "interface_config": "选择你要使用的AI接口配置。"
+    "interface_config": "选择你要使用的AI接口配置。",
+    "timeout": "单次调用接口的超时时间（秒）。超时后请求将被中断并重试。",
+    "architecture_llm_config": "用于生成小说整体架构（世界观、主线、人物设定等）的大模型配置。",
+    "chapter_outline_llm_config": "用于生成章节目录/大纲的大模型配置。",
+    "prompt_draft_llm_config": "用于生成章节正文草稿的大模型配置。",
+    "final_chapter_llm_config": "用于章节定稿与润色的大模型配置。",
+    "consistency_review_llm_config": "用于一致性审校（检查前后逻辑、设定冲突）的大模型配置。",
+    "webdav_url": "WebDAV 服务器的地址，用于备份或同步配置文件。",
+    "webdav_username": "WebDAV 服务器的登录用户名。",
+    "webdav_password": "WebDAV 服务器的登录密码。",
+    "proxy_enabled": "是否启用 HTTP/HTTPS 代理。",
+    "proxy_address": "代理服务器地址，例如 127.0.0.1。",
+    "proxy_port": "代理服务器端口，例如 7890。",
 }

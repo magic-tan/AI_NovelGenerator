@@ -1,5 +1,7 @@
 # ui/role_library.py
 import os
+import platform
+import subprocess
 import tkinter as tk
 from tkinter import filedialog
 import shutil
@@ -10,6 +12,21 @@ from customtkinter import CTkScrollableFrame, CTkTextbox, END
 from utils import read_file, save_string_to_txt  # 导入 utils 中的函数
 from novel_generator.common import invoke_with_cleaning  # 新增导入
 import prompt_definitions
+
+
+def open_in_file_manager(path: str) -> None:
+    """跨平台打开文件夹（os.startfile 仅 Windows 可用）。"""
+    path = os.path.normpath(path)
+    system = platform.system()
+    try:
+        if system == "Windows":
+            os.startfile(path)  # type: ignore[attr-defined]
+        elif system == "Darwin":
+            subprocess.Popen(["open", path])
+        else:
+            subprocess.Popen(["xdg-open", path])
+    except Exception as e:
+        messagebox.showerror("打开文件夹失败", str(e))
 
 DEFAULT_FONT = ("Microsoft YaHei", 12)
 INVALID_NAME_CHARS = set('<>:"/\\|?*')
@@ -171,7 +188,7 @@ class RoleLibrary:
             category_frame,
             text="打开文件夹",
             width=80,
-            command=lambda: os.startfile(
+            command=lambda: open_in_file_manager(
                 os.path.join(self.save_path, self.category_combobox.get())),
             font=DEFAULT_FONT
         ).pack(side="left", padx=0)

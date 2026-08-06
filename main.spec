@@ -89,4 +89,5 @@ if is_macos:
         name="Novel Generator.app",
         icon=str(icon_path),
         bundle_identifier="com.ai.novelgenerator.studio",
+        version="1.5.0",
     )

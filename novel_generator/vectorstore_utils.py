@@ -63,7 +63,7 @@ def init_vector_store(embedding_adapter, texts, filepath: str):
                 return call_with_retry(
                     func=embedding_adapter.embed_documents,
                     max_retries=3,
-                    fallback_return=[],
+                    fallback_return=[[] for _ in texts],
                     texts=texts
                 )
             def embed_query(self, query: str):
@@ -106,7 +106,7 @@ def load_vector_store(embedding_adapter, filepath: str):
                 return call_with_retry(
                     func=embedding_adapter.embed_documents,
                     max_retries=3,
-                    fallback_return=[],
+                    fallback_return=[[] for _ in texts],
                     texts=texts
                 )
             def embed_query(self, query: str):

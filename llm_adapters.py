@@ -64,7 +64,7 @@ class DeepSeekAdapter(BaseLLMAdapter):
         if not response:
             logging.warning("No response from DeepSeekAdapter.")
             return ""
-        return response.content
+        return response.content or ""
 
 class OpenAIAdapter(BaseLLMAdapter):
     """
@@ -92,7 +92,7 @@ class OpenAIAdapter(BaseLLMAdapter):
         if not response:
             logging.warning("No response from OpenAIAdapter.")
             return ""
-        return response.content
+        return response.content or ""
 
 class GeminiAdapter(BaseLLMAdapter):
     """
@@ -169,7 +169,7 @@ class AzureOpenAIAdapter(BaseLLMAdapter):
         if not response:
             logging.warning("No response from AzureOpenAIAdapter.")
             return ""
-        return response.content
+        return response.content or ""
 
 class OllamaAdapter(BaseLLMAdapter):
     """
@@ -200,7 +200,7 @@ class OllamaAdapter(BaseLLMAdapter):
         if not response:
             logging.warning("No response from OllamaAdapter.")
             return ""
-        return response.content
+        return response.content or ""
 
 class MLStudioAdapter(BaseLLMAdapter):
     def __init__(self, api_key: str, base_url: str, model_name: str, max_tokens: int, temperature: float = 0.7, timeout: Optional[int] = 600):
@@ -226,7 +226,7 @@ class MLStudioAdapter(BaseLLMAdapter):
             if not response:
                 logging.warning("No response from MLStudioAdapter.")
                 return ""
-            return response.content
+            return response.content or ""
         except Exception as e:
             logging.error(f"ML Studio API 调用超时或失败: {e}")
             return ""

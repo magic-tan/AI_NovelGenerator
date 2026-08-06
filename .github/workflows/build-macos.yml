@@ -1,0 +1,33 @@
+name: Build macOS installers
+
+on:
+  workflow_dispatch:
+
+jobs:
+  macos-installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            label: AppleSilicon
+          - runner: macos-26-intel
+            label: Intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Build signed application and DMG
+        run: python scripts/build_package.py --target macos --require-modern-icon
+      - name: Verify disk image
+        run: hdiutil verify dist/NovelGenerator-macOS.dmg
+      - name: Name architecture-specific installer
+        run: cp dist/NovelGenerator-macOS.dmg "dist/NovelGenerator-macOS-${{ matrix.label }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovelGenerator-macOS-${{ matrix.label }}
+          path: dist/NovelGenerator-macOS-${{ matrix.label }}.dmg

@@ -232,22 +232,26 @@ class SiliconFlowEmbeddingAdapter(BaseEmbeddingAdapter):
             base_url = "https://" + base_url
         self.url = base_url if base_url else "https://api.siliconflow.cn/v1/embeddings"
 
-        self.payload = {
-            "model": model_name,
-            "input": "Silicon flow embedding online: fast, affordable, and high-quality embedding services. come try it out!",
-            "encoding_format": "float"
-        }
+        self.model_name = model_name
         self.headers = {
             "Authorization": "Bearer {api_key}".format(api_key=api_key),
             "Content-Type": "application/json"
+        }
+
+    def _build_payload(self, text: str) -> dict:
+        # Build a fresh payload per call so concurrent calls don't overwrite
+        # each other's input field.
+        return {
+            "model": self.model_name,
+            "input": text,
+            "encoding_format": "float"
         }
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         embeddings = []
         for text in texts:
             try:
-                self.payload["input"] = text
-                response = requests.post(self.url, json=self.payload, headers=self.headers, timeout=DEFAULT_REQUEST_TIMEOUT)
+                response = requests.post(self.url, json=self._build_payload(text), headers=self.headers, timeout=DEFAULT_REQUEST_TIMEOUT)
                 response.raise_for_status()
                 result = response.json()
                 if not result or "data" not in result or not result["data"]:
@@ -266,8 +270,7 @@ class SiliconFlowEmbeddingAdapter(BaseEmbeddingAdapter):
 
     def embed_query(self, query: str) -> List[float]:
         try:
-            self.payload["input"] = query
-            response = requests.post(self.url, json=self.payload, headers=self.headers, timeout=DEFAULT_REQUEST_TIMEOUT)
+            response = requests.post(self.url, json=self._build_payload(query), headers=self.headers, timeout=DEFAULT_REQUEST_TIMEOUT)
             response.raise_for_status()
             result = response.json()
             if not result or "data" not in result or not result["data"]:
